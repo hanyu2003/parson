@@ -92,17 +92,53 @@ Target functions (9, all uncovered in the baseline):
 `json_object_dotset_null / boolean / string_with_len`, `json_object_dotget_object / string_len`,
 `json_boolean`, `json_number`, `json_string_len`, `json_type`
 
+Implemented in this step: the four Value Accessors. DotGet and DotSet design
+and tests remain TODO for the next steps of Issue #3.
+
 #### Equivalence Partitioning
-TODO
+
+| API | Valid partitions | Invalid partitions and expected results |
+|---|---|---|
+| `json_boolean` | JSON boolean: false / true return 0 / 1 | number; JSON null; NULL pointer return -1 |
+| `json_number` | JSON number: zero / negative / positive return the stored value | boolean; JSON null; NULL pointer return 0 |
+| `json_string_len` | JSON string: empty / ASCII / embedded NUL / multibyte UTF-8 | boolean; JSON null; NULL pointer return 0 |
+| `json_type` | All six JSON types return their corresponding enum | NULL pointer returns JSONError, distinct from JSONNull |
 
 #### Boundary Value Analysis
-TODO
+
+| Variable | Representative values | Expected |
+|---|---|---|
+| Boolean value | false, true | 0, 1; neither is the failure sentinel -1 |
+| String byte length | 0, 1 | exact length, excluding the final terminator |
+| String contents | `a`, NUL, `b`; U+00E9 encoded as UTF-8 | lengths 3 and 2; no truncation at NUL or character counting |
+
+Numbers 0, -42.5 and 42.5 are EP representatives, not numeric range boundaries.
+These accessors do not perform numeric parsing or arithmetic.
 
 #### Risk Assessment
-TODO
 
-#### Test Cases
-TODO
+**Low** — these APIs delegate to existing `json_value_get_*` functions
+(`parson.h`: "Same as above, but shorter"). Baseline `test_suite_2` already
+checks numeric/boolean values and embedded NUL through Object getters;
+`test_suite_12` checks UTF-8 byte lengths through `json_value_get_string_len`.
+The Array tests also exercise the shared getters. This step adds direct
+short-name API verification with explicit expected values, rather than
+claiming the underlying getter implementation was entirely untested.
+
+Focus on failure sentinels versus valid zero/false/empty results, JSONNull
+versus JSONError, and byte lengths. No additional allocation fault injection
+is needed for these allocation-free wrappers.
+
+#### Test Cases (`test_value_accessors()` in tests.c)
+
+| ID | API | Input | Expected | Technique |
+|---|---|---|---|---|
+| V-01 | `json_type` | null, boolean, number, string, array, object; NULL pointer | matching enum; JSONError for NULL | EP |
+| V-02 | `json_boolean` | false, true; number 0, JSON null, NULL | 0, 1; -1 for invalid inputs | EP |
+| V-03 | `json_number` | 0, -42.5, 42.5; true, JSON null, NULL | stored number; 0 for invalid inputs | EP |
+| V-04 | `json_string_len` | empty string, one ASCII byte, embedded NUL, multibyte UTF-8 | 0, 1, 3, 2 bytes | EP + BVA |
+| V-05 | `json_string_len` | true, JSON null, NULL | 0 | EP (invalid) |
+| V-06 | fixture lifecycle | parse fixture, inspect types, release root | fixture exists with expected count/types; allocation count returns to zero | Oracle |
 
 ### 2.3 String Serialization (owner: 廖涵玉, Issue #4)
 
