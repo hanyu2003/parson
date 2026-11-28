@@ -92,8 +92,8 @@ Target functions (9, all uncovered in the baseline):
 `json_object_dotset_null / boolean / string_with_len`, `json_object_dotget_object / string_len`,
 `json_boolean`, `json_number`, `json_string_len`, `json_type`
 
-Implemented in this step: the four Value Accessors. DotGet and DotSet design
-and tests remain TODO for the next steps of Issue #3.
+Implemented so far: the four Value Accessors and two DotGet APIs. DotSet
+design and tests remain TODO for the next step of Issue #3.
 
 #### Equivalence Partitioning
 
@@ -139,6 +139,53 @@ is needed for these allocation-free wrappers.
 | V-04 | `json_string_len` | empty string, one ASCII byte, embedded NUL, multibyte UTF-8 | 0, 1, 3, 2 bytes | EP + BVA |
 | V-05 | `json_string_len` | true, JSON null, NULL | 0 | EP (invalid) |
 | V-06 | fixture lifecycle | parse fixture, inspect types, release root | fixture exists with expected count/types; allocation count returns to zero | Oracle |
+
+#### DotGet Equivalence Partitioning
+
+| Input | Valid partitions | Failure partitions |
+|---|---|---|
+| object | populated object | NULL object |
+| path | direct key; nested key | missing final key; missing intermediate key; non-object intermediate node |
+| final value for `json_object_dotget_object` | populated or empty object | string, JSON null, array return NULL |
+| final value for `json_object_dotget_string_len` | empty, ASCII, embedded NUL, multibyte UTF-8 string | object, number, JSON null return 0 |
+
+Missing paths return NULL for the object getter and 0 for the length getter.
+`name` must be a non-NULL C string in these tests: the shared
+`json_object_dotget_value` calls `strchr(name, '.')` without a NULL guard,
+and the header does not promise NULL-name handling. This is an existing
+limitation, not a newly tested failure-return contract.
+
+#### DotGet Boundary Value Analysis
+
+| Variable | Boundary / representative values | Expected |
+|---|---|---|
+| path length | empty path, with no empty key in the fixture | NULL / 0 (an empty key is not assumed universally invalid) |
+| path depth | direct key and nested paths, including `outer.inner.id` via object lookup | resolve the intended node; no maximum-depth claim |
+| object size | empty object | non-NULL object with count 0 |
+| string byte length | 0, 1; embedded NUL and UTF-8 | exact byte count excluding the terminator |
+
+#### DotGet Risk Assessment
+
+**Low** for the typed wrappers; **Medium** for nested path resolution and
+type mismatches along the path. Baseline `test_suite_2` already exercises
+nested string/boolean/number/array lookup and missing paths through shared
+`json_object_dotget_value`. Existing string-length tests cover the shared
+value getter. The new tests verify the two previously uncovered public APIs,
+object identity/content, and byte length through DotGet. They do not claim
+that nested traversal or UTF-8 length handling was previously untested.
+
+#### DotGet Test Cases (`test_object_dotget_apis()` in tests.c)
+
+| ID | API | Input | Expected | Technique |
+|---|---|---|---|---|
+| G-01 | dotget_object | direct object; nested object with id 42 | same stored object pointer; id remains 42 | EP |
+| G-02 | dotget_object | empty object | non-NULL, count 0 | BVA |
+| G-03 | dotget_object | string, JSON null, array | NULL | EP (invalid) |
+| G-04 | dotget_string_len | empty string, direct one-byte string, nested ASCII, embedded NUL, UTF-8 | 0, 1, 5, 3, 2; separately confirm empty string exists | EP + BVA |
+| G-05 | dotget_string_len | object, number, JSON null | 0 | EP (invalid) |
+| G-06 | both | missing final/intermediate key; number/null/array intermediate; absent empty key | NULL / 0 | EP + BVA |
+| G-07 | both | NULL object, direct and nested paths | NULL / 0 | EP (invalid) |
+| G-08 | fixture lifecycle | parse fixture, release root once after lookups | valid fixture; allocation count returns to zero | Oracle |
 
 ### 2.3 String Serialization (owner: 廖涵玉, Issue #4)
 
