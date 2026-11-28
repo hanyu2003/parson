@@ -92,8 +92,8 @@ Target functions (9, all uncovered in the baseline):
 `json_object_dotset_null / boolean / string_with_len`, `json_object_dotget_object / string_len`,
 `json_boolean`, `json_number`, `json_string_len`, `json_type`
 
-Implemented so far: the four Value Accessors and two DotGet APIs. DotSet
-design and tests remain TODO for the next step of Issue #3.
+Implemented: all nine target APIs, grouped into Value Accessors, DotGet,
+and DotSet tests below.
 
 #### Equivalence Partitioning
 
@@ -186,6 +186,63 @@ that nested traversal or UTF-8 length handling was previously untested.
 | G-06 | both | missing final/intermediate key; number/null/array intermediate; absent empty key | NULL / 0 | EP + BVA |
 | G-07 | both | NULL object, direct and nested paths | NULL / 0 | EP (invalid) |
 | G-08 | fixture lifecycle | parse fixture, release root once after lookups | valid fixture; allocation count returns to zero | Oracle |
+
+#### DotSet Equivalence Partitioning
+
+| Input | Valid partitions | Failure partitions |
+|---|---|---|
+| object / name | valid object and direct or nested key | NULL object; NULL name |
+| path | missing ancestors (created); existing object ancestors; existing final value (replaced) | existing non-object ancestor (number representative) |
+| boolean | true, false | no invalid boolean-value partition is assumed |
+| string | ASCII prefix; embedded NUL; valid UTF-8; empty result | NULL string; invalid UTF-8; byte length truncating a multibyte sequence |
+
+Success must produce the requested value and type. Failure cases with a valid
+object compare the entire root against a separately parsed expected fixture,
+checking existing values and the absence of unwanted new ancestors.
+
+#### DotSet Boundary Value Analysis
+
+| Variable | Boundary / representative values | Expected |
+|---|---|---|
+| string length | 0 from a nonempty input; 1 ASCII byte; prefix length 3 of 6 | empty string; one byte; exact prefix |
+| embedded NUL | three-byte buffer without a trailing terminator | all three bytes copied, including NUL |
+| UTF-8 length | 1 versus 2 bytes of U+00E9 | truncated sequence fails; complete sequence succeeds |
+| key length | empty key | valid key, retrievable by ordinary Object getter |
+| hierarchy | direct key; two missing object ancestors; existing ancestors | create only necessary objects or replace the final value |
+
+Tests keep every supplied length within readable buffer bounds. Oversized
+lengths are not treated as a supported failure-return contract.
+
+#### DotSet Risk Assessment
+
+**High** — replacement and failure cleanup manage owned allocations, while
+string copying must preserve explicit byte lengths. Tests replace an object
+containing strings, check exact content/length and caller-buffer independence,
+and verify `g_malloc_count == 0` after freeing the roots. Whole-root equality
+checks detect unintended mutation after rejected operations.
+
+Baseline `test_suite_5` already tests hierarchy creation through
+`json_object_dotset_string`, invalid names, and UTF-8 validation through
+ordinary Object setters. `test_suite_12` checks truncated UTF-8 construction;
+`test_failing_allocations` exercises shared DotSet allocation handling through
+the number wrapper. The new tests target the three uncovered wrappers and
+their observable state changes. They do not exhaust allocator-failure paths;
+additional fault injection remains outside this step's scope.
+
+#### DotSet Test Cases (`test_object_dotset_apis()` in tests.c)
+
+| ID | API | Input | Expected | Technique |
+|---|---|---|---|---|
+| D-01 | all three | distinct paths with two missing ancestors | JSONSuccess; correct nested values and types | EP |
+| D-02 | boolean / null | true to false; boolean to null; null to boolean | updated value/type | EP |
+| D-03 | string_with_len | ASCII prefix; non-terminated embedded-NUL buffer, then modify caller buffer | exact stored bytes/length; independent copy | EP + BVA |
+| D-04 | string_with_len | len 0 from nonempty input; valid two-byte UTF-8 | actual empty string; exact UTF-8 bytes and length | EP + BVA |
+| D-05 | string_with_len | replace object containing three strings with one-byte string | correct replacement; parent count unchanged; descendants freed | EP + BVA |
+| D-06 | boolean / null / string_with_len | direct key; replace direct key; empty key respectively | correct values; final root count 5 | EP + BVA |
+| D-07 | all three | numeric intermediate node | JSONFailure; entire root unchanged | EP (invalid) |
+| D-08 | all three | NULL object; NULL name | JSONFailure; valid root unchanged | EP (invalid) |
+| D-09 | string_with_len | NULL string at existing key; invalid UTF-8 at nested key; truncated UTF-8 at new path | JSONFailure; entire root unchanged after each call | EP + BVA |
+| D-10 | fixture lifecycle | release successful and failed-operation fixtures | allocation count returns to zero | Oracle |
 
 ### 2.3 String Serialization (owner: 廖涵玉, Issue #4)
 
