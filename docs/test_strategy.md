@@ -92,17 +92,157 @@ Target functions (9, all uncovered in the baseline):
 `json_object_dotset_null / boolean / string_with_len`, `json_object_dotget_object / string_len`,
 `json_boolean`, `json_number`, `json_string_len`, `json_type`
 
+Implemented: all nine target APIs, grouped into Value Accessors, DotGet,
+and DotSet tests below.
+
 #### Equivalence Partitioning
-TODO
+
+| API | Valid partitions | Invalid partitions and expected results |
+|---|---|---|
+| `json_boolean` | JSON boolean: false / true return 0 / 1 | number; JSON null; NULL pointer return -1 |
+| `json_number` | JSON number: zero / negative / positive return the stored value | boolean; JSON null; NULL pointer return 0 |
+| `json_string_len` | JSON string: empty / ASCII / embedded NUL / multibyte UTF-8 | boolean; JSON null; NULL pointer return 0 |
+| `json_type` | All six JSON types return their corresponding enum | NULL pointer returns JSONError, distinct from JSONNull |
 
 #### Boundary Value Analysis
-TODO
+
+| Variable | Representative values | Expected |
+|---|---|---|
+| Boolean value | false, true | 0, 1; neither is the failure sentinel -1 |
+| String byte length | 0, 1 | exact length, excluding the final terminator |
+| String contents | `a`, NUL, `b`; U+00E9 encoded as UTF-8 | lengths 3 and 2; no truncation at NUL or character counting |
+
+Numbers 0, -42.5 and 42.5 are EP representatives, not numeric range boundaries.
+These accessors do not perform numeric parsing or arithmetic.
 
 #### Risk Assessment
-TODO
 
-#### Test Cases
-TODO
+**Low** — these APIs delegate to existing `json_value_get_*` functions
+(`parson.h`: "Same as above, but shorter"). Baseline `test_suite_2` already
+checks numeric/boolean values and embedded NUL through Object getters;
+`test_suite_12` checks UTF-8 byte lengths through `json_value_get_string_len`.
+The Array tests also exercise the shared getters. This step adds direct
+short-name API verification with explicit expected values, rather than
+claiming the underlying getter implementation was entirely untested.
+
+Focus on failure sentinels versus valid zero/false/empty results, JSONNull
+versus JSONError, and byte lengths. No additional allocation fault injection
+is needed for these allocation-free wrappers.
+
+#### Test Cases (`test_value_accessors()` in tests.c)
+
+| ID | API | Input | Expected | Technique |
+|---|---|---|---|---|
+| V-01 | `json_type` | null, boolean, number, string, array, object; NULL pointer | matching enum; JSONError for NULL | EP |
+| V-02 | `json_boolean` | false, true; number 0, JSON null, NULL | 0, 1; -1 for invalid inputs | EP |
+| V-03 | `json_number` | 0, -42.5, 42.5; true, JSON null, NULL | stored number; 0 for invalid inputs | EP |
+| V-04 | `json_string_len` | empty string, one ASCII byte, embedded NUL, multibyte UTF-8 | 0, 1, 3, 2 bytes | EP + BVA |
+| V-05 | `json_string_len` | true, JSON null, NULL | 0 | EP (invalid) |
+| V-06 | fixture lifecycle | parse fixture, inspect types, release root | fixture exists with expected count/types; allocation count returns to zero | Oracle |
+
+#### DotGet Equivalence Partitioning
+
+| Input | Valid partitions | Failure partitions |
+|---|---|---|
+| object | populated object | NULL object |
+| path | direct key; nested key | missing final key; missing intermediate key; non-object intermediate node |
+| final value for `json_object_dotget_object` | populated or empty object | string, JSON null, array return NULL |
+| final value for `json_object_dotget_string_len` | empty, ASCII, embedded NUL, multibyte UTF-8 string | object, number, JSON null return 0 |
+
+Missing paths return NULL for the object getter and 0 for the length getter.
+`name` must be a non-NULL C string in these tests: the shared
+`json_object_dotget_value` calls `strchr(name, '.')` without a NULL guard,
+and the header does not promise NULL-name handling. This is an existing
+limitation, not a newly tested failure-return contract.
+
+#### DotGet Boundary Value Analysis
+
+| Variable | Boundary / representative values | Expected |
+|---|---|---|
+| path length | empty path, with no empty key in the fixture | NULL / 0 (an empty key is not assumed universally invalid) |
+| path depth | direct key and nested paths, including `outer.inner.id` via object lookup | resolve the intended node; no maximum-depth claim |
+| object size | empty object | non-NULL object with count 0 |
+| string byte length | 0, 1; embedded NUL and UTF-8 | exact byte count excluding the terminator |
+
+#### DotGet Risk Assessment
+
+**Low** for the typed wrappers; **Medium** for nested path resolution and
+type mismatches along the path. Baseline `test_suite_2` already exercises
+nested string/boolean/number/array lookup and missing paths through shared
+`json_object_dotget_value`. Existing string-length tests cover the shared
+value getter. The new tests verify the two previously uncovered public APIs,
+object identity/content, and byte length through DotGet. They do not claim
+that nested traversal or UTF-8 length handling was previously untested.
+
+#### DotGet Test Cases (`test_object_dotget_apis()` in tests.c)
+
+| ID | API | Input | Expected | Technique |
+|---|---|---|---|---|
+| G-01 | dotget_object | direct object; nested object with id 42 | same stored object pointer; id remains 42 | EP |
+| G-02 | dotget_object | empty object | non-NULL, count 0 | BVA |
+| G-03 | dotget_object | string, JSON null, array | NULL | EP (invalid) |
+| G-04 | dotget_string_len | empty string, direct one-byte string, nested ASCII, embedded NUL, UTF-8 | 0, 1, 5, 3, 2; separately confirm empty string exists | EP + BVA |
+| G-05 | dotget_string_len | object, number, JSON null | 0 | EP (invalid) |
+| G-06 | both | missing final/intermediate key; number/null/array intermediate; absent empty key | NULL / 0 | EP + BVA |
+| G-07 | both | NULL object, direct and nested paths | NULL / 0 | EP (invalid) |
+| G-08 | fixture lifecycle | parse fixture, release root once after lookups | valid fixture; allocation count returns to zero | Oracle |
+
+#### DotSet Equivalence Partitioning
+
+| Input | Valid partitions | Failure partitions |
+|---|---|---|
+| object / name | valid object and direct or nested key | NULL object; NULL name |
+| path | missing ancestors (created); existing object ancestors; existing final value (replaced) | existing non-object ancestor (number representative) |
+| boolean | true, false | no invalid boolean-value partition is assumed |
+| string | ASCII prefix; embedded NUL; valid UTF-8; empty result | NULL string; invalid UTF-8; byte length truncating a multibyte sequence |
+
+Success must produce the requested value and type. Failure cases with a valid
+object compare the entire root against a separately parsed expected fixture,
+checking existing values and the absence of unwanted new ancestors.
+
+#### DotSet Boundary Value Analysis
+
+| Variable | Boundary / representative values | Expected |
+|---|---|---|
+| string length | 0 from a nonempty input; 1 ASCII byte; prefix length 3 of 6 | empty string; one byte; exact prefix |
+| embedded NUL | three-byte buffer without a trailing terminator | all three bytes copied, including NUL |
+| UTF-8 length | 1 versus 2 bytes of U+00E9 | truncated sequence fails; complete sequence succeeds |
+| key length | empty key | valid key, retrievable by ordinary Object getter |
+| hierarchy | direct key; two missing object ancestors; existing ancestors | create only necessary objects or replace the final value |
+
+Tests keep every supplied length within readable buffer bounds. Oversized
+lengths are not treated as a supported failure-return contract.
+
+#### DotSet Risk Assessment
+
+**High** — replacement and failure cleanup manage owned allocations, while
+string copying must preserve explicit byte lengths. Tests replace an object
+containing strings, check exact content/length and caller-buffer independence,
+and verify `g_malloc_count == 0` after freeing the roots. Whole-root equality
+checks detect unintended mutation after rejected operations.
+
+Baseline `test_suite_5` already tests hierarchy creation through
+`json_object_dotset_string`, invalid names, and UTF-8 validation through
+ordinary Object setters. `test_suite_12` checks truncated UTF-8 construction;
+`test_failing_allocations` exercises shared DotSet allocation handling through
+the number wrapper. The new tests target the three uncovered wrappers and
+their observable state changes. They do not exhaust allocator-failure paths;
+additional fault injection remains outside this step's scope.
+
+#### DotSet Test Cases (`test_object_dotset_apis()` in tests.c)
+
+| ID | API | Input | Expected | Technique |
+|---|---|---|---|---|
+| D-01 | all three | distinct paths with two missing ancestors | JSONSuccess; correct nested values and types | EP |
+| D-02 | boolean / null | true to false; boolean to null; null to boolean | updated value/type | EP |
+| D-03 | string_with_len | ASCII prefix; non-terminated embedded-NUL buffer, then modify caller buffer | exact stored bytes/length; independent copy | EP + BVA |
+| D-04 | string_with_len | len 0 from nonempty input; valid two-byte UTF-8 | actual empty string; exact UTF-8 bytes and length | EP + BVA |
+| D-05 | string_with_len | replace object containing three strings with one-byte string | correct replacement; parent count unchanged; descendants freed | EP + BVA |
+| D-06 | boolean / null / string_with_len | direct key; replace direct key; empty key respectively | correct values; final root count 5 | EP + BVA |
+| D-07 | all three | numeric intermediate node | JSONFailure; entire root unchanged | EP (invalid) |
+| D-08 | all three | NULL object; NULL name | JSONFailure; valid root unchanged | EP (invalid) |
+| D-09 | string_with_len | NULL string at existing key; invalid UTF-8 at nested key; truncated UTF-8 at new path | JSONFailure; entire root unchanged after each call | EP + BVA |
+| D-10 | fixture lifecycle | release successful and failed-operation fixtures | allocation count returns to zero | Oracle |
 
 ### 2.3 String Serialization (owner: 廖涵玉, Issue #4)
 
