@@ -95,7 +95,9 @@ Target functions (9, all uncovered in the baseline):
 Implemented: all nine target APIs, grouped into Value Accessors, DotGet,
 and DotSet tests below.
 
-#### Equivalence Partitioning
+#### 2.2.1 Value Accessors
+
+##### Equivalence Partitioning
 
 | API | Valid partitions | Invalid partitions and expected results |
 |---|---|---|
@@ -104,7 +106,7 @@ and DotSet tests below.
 | `json_string_len` | JSON string: empty / ASCII / embedded NUL / multibyte UTF-8 | boolean; JSON null; NULL pointer return 0 |
 | `json_type` | All six JSON types return their corresponding enum | NULL pointer returns JSONError, distinct from JSONNull |
 
-#### Boundary Value Analysis
+##### Boundary Value Analysis
 
 | Variable | Representative values | Expected |
 |---|---|---|
@@ -115,7 +117,7 @@ and DotSet tests below.
 Numbers 0, -42.5 and 42.5 are EP representatives, not numeric range boundaries.
 These accessors do not perform numeric parsing or arithmetic.
 
-#### Risk Assessment
+##### Risk Assessment
 
 **Low** — these APIs delegate to existing `json_value_get_*` functions
 (`parson.h`: "Same as above, but shorter"). Baseline `test_suite_2` already
@@ -129,7 +131,7 @@ Focus on failure sentinels versus valid zero/false/empty results, JSONNull
 versus JSONError, and byte lengths. No additional allocation fault injection
 is needed for these allocation-free wrappers.
 
-#### Test Cases (`test_value_accessors()` in tests.c)
+##### Test Cases (`test_value_accessors()` in tests.c)
 
 | ID | API | Input | Expected | Technique |
 |---|---|---|---|---|
@@ -140,7 +142,9 @@ is needed for these allocation-free wrappers.
 | V-05 | `json_string_len` | true, JSON null, NULL | 0 | EP (invalid) |
 | V-06 | fixture lifecycle | parse fixture, inspect types, release root | fixture exists with expected count/types; allocation count returns to zero | Oracle |
 
-#### DotGet Equivalence Partitioning
+#### 2.2.2 DotGet
+
+##### Equivalence Partitioning
 
 | Input | Valid partitions | Failure partitions |
 |---|---|---|
@@ -155,7 +159,7 @@ Missing paths return NULL for the object getter and 0 for the length getter.
 and the header does not promise NULL-name handling. This is an existing
 limitation, not a newly tested failure-return contract.
 
-#### DotGet Boundary Value Analysis
+##### Boundary Value Analysis
 
 | Variable | Boundary / representative values | Expected |
 |---|---|---|
@@ -164,7 +168,7 @@ limitation, not a newly tested failure-return contract.
 | object size | empty object | non-NULL object with count 0 |
 | string byte length | 0, 1; embedded NUL and UTF-8 | exact byte count excluding the terminator |
 
-#### DotGet Risk Assessment
+##### Risk Assessment
 
 **Low** for the typed wrappers; **Medium** for nested path resolution and
 type mismatches along the path. Baseline `test_suite_2` already exercises
@@ -174,7 +178,7 @@ value getter. The new tests verify the two previously uncovered public APIs,
 object identity/content, and byte length through DotGet. They do not claim
 that nested traversal or UTF-8 length handling was previously untested.
 
-#### DotGet Test Cases (`test_object_dotget_apis()` in tests.c)
+##### Test Cases (`test_object_dotget_apis()` in tests.c)
 
 | ID | API | Input | Expected | Technique |
 |---|---|---|---|---|
@@ -187,7 +191,9 @@ that nested traversal or UTF-8 length handling was previously untested.
 | G-07 | both | NULL object, direct and nested paths | NULL / 0 | EP (invalid) |
 | G-08 | fixture lifecycle | parse fixture, release root once after lookups | valid fixture; allocation count returns to zero | Oracle |
 
-#### DotSet Equivalence Partitioning
+#### 2.2.3 DotSet
+
+##### Equivalence Partitioning
 
 | Input | Valid partitions | Failure partitions |
 |---|---|---|
@@ -200,7 +206,7 @@ Success must produce the requested value and type. Failure cases with a valid
 object compare the entire root against a separately parsed expected fixture,
 checking existing values and the absence of unwanted new ancestors.
 
-#### DotSet Boundary Value Analysis
+##### Boundary Value Analysis
 
 | Variable | Boundary / representative values | Expected |
 |---|---|---|
@@ -213,7 +219,7 @@ checking existing values and the absence of unwanted new ancestors.
 Tests keep every supplied length within readable buffer bounds. Oversized
 lengths are not treated as a supported failure-return contract.
 
-#### DotSet Risk Assessment
+##### Risk Assessment
 
 **High** — replacement and failure cleanup manage owned allocations, while
 string copying must preserve explicit byte lengths. Tests replace an object
@@ -229,7 +235,7 @@ the number wrapper. The new tests target the three uncovered wrappers and
 their observable state changes. They do not exhaust allocator-failure paths;
 additional fault injection remains outside this step's scope.
 
-#### DotSet Test Cases (`test_object_dotset_apis()` in tests.c)
+##### Test Cases (`test_object_dotset_apis()` in tests.c)
 
 | ID | API | Input | Expected | Technique |
 |---|---|---|---|---|
