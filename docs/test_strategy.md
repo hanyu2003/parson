@@ -293,16 +293,55 @@ An incorrect escape produces invalid JSON that other parsers would reject.
 Target: `json_value_deep_copy`
 
 #### Equivalence Partitioning
-TODO
+
+| Partition | Representative inputs | Expected behavior |
+|---|---|---|
+| Scalar values | null, false/true, zero and signed fractions | A distinct value with the same type and content |
+| Strings | empty, one byte, embedded NUL, multibyte UTF-8 | Independently allocated storage; exact length and bytes preserved |
+| Containers | empty array/object, mixed object with array descendants | Same members and array order; descendants are copied independently |
+| Deep nesting | 16 alternating object/array pairs above an object leaf | All 32 container levels preserved; copied children refer to copied parents |
+| Attached subtree | object already owned by an array | Copy starts with no parent and can be attached to another container |
+| Invalid input | NULL pointer (distinct from JSON null) | Returns NULL |
 
 #### Boundary Value Analysis
-TODO
+
+- String lengths 0 and 1, plus `a\0b` (3 bytes) to catch accidental `strlen` truncation.
+- Empty containers (0 elements/members) remain valid and accept their first insertion.
+- Root copies have no parent; nested values belong to their new parent.
+- A 32-level mixed structure exercises repeated recursion. This is a representative
+  depth test, not a claim about maximum supported depth or stack limits.
 
 #### Risk Assessment
-TODO
+
+| Risk | Test oracle |
+|---|---|
+| Scalar type/value changed during copying | Explicit type, boolean and numeric checks |
+| String truncated at NUL or bytes altered | Exact length and `memcmp`, including the trailing terminator; UTF-8 byte check |
+| Descendants or string buffers shared | Distinct pointers; modify copy and source separately and compare against independently parsed expectations |
+| Object keys, members or array order lost | Whole-tree comparison, including an empty key and mixed array elements |
+| Parent pointers copied from source | Check every level of the nested copy and reattach a copied subtree |
+| Copy lifetime tied to source | Free source, then read/use the copy and copied subtree |
+| Allocations leaked during successful copies | Allocation counter returns to zero after each scalar/container case and each structural scenario |
+
+Existing `test_suite_4()` checks equality after copying a file fixture, and
+`test_suite_6()` checks inequality after changing an original array. The new tests
+extend these with explicit content oracles, deep descendant changes, both mutation
+directions and independent ownership. Allocation-failure injection is outside this
+issue's scope; the new allocation checks do not claim to cover failure cleanup.
 
 #### Test Cases
-TODO
+
+| ID | Function / scenario | Expected result | Design |
+|---|---|---|---|
+| C-01 | `test_deep_copy_types()`: null, booleans, numbers | Distinct root, same type and exact value | EP |
+| C-02 | Empty/one-byte/NUL-containing/UTF-8 strings | Separate buffers, exact bytes and length after freeing source | EP, BVA |
+| C-03 | Empty array/object | Zero count, then successful first insertion | BVA |
+| C-04 | NULL input | NULL result, no outstanding allocation | EP (invalid) |
+| C-05 | `test_deep_copy_nested()`: 32 container levels | Shape, count, parent links and leaf value preserved; leaf mutation affects only copy | Risk |
+| C-06 | `test_deep_copy_independence()`: modify copied nested object/array and root members | Original equals independently parsed initial fixture; copy equals expected modified fixture | EP, Risk |
+| C-07 | Modify and clear original descendants, then free original | Copy still equals expected modified fixture | Risk |
+| C-08 | Copy attached object subtree, free source, attach copy elsewhere | Detached root, preserved content, correct new parent | BVA, Risk |
+| C-09 | All new scenarios | Allocation count returns to zero after cleanup | Oracle |
 
 ## 3. Coverage Goals
 
