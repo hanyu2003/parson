@@ -1,0 +1,29 @@
+Stage: object-value
+Snapshot commit: e0b0f8c22539c3a9bb736969410744a497d445f4
+PR: https://github.com/hanyu2003/parson/pull/12
+Tools and commands: ../metadata.json
+Scope: parson.c only; normal C89 build
+
+################################################################################
+Running parson tests
+Testing failing allocations: OK (tested 536 failing allocations)
+Tests failed: 0
+Tests passed: 559
+################################################################################
+
+File 'parson.c'
+Lines executed:90.46% of 1604
+Branches executed:93.66% of 1009
+Taken at least once:77.21% of 1009
+Calls executed:94.80% of 442
+Creating 'parson.c.gcov'
+
+Lines executed:90.46% of 1604
+
+LCOV totals:
+FNF: 144
+FNH: 144
+BRF: 1009
+BRH: 779
+LF: 1604
+LH: 1451

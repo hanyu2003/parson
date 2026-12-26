@@ -1,0 +1,24 @@
+gcc -O0 -g -Wall -Wextra -std=c89 -pedantic-errors -DTESTS_MAIN -o test tests.c parson.c
+./test
+################################################################################
+Running parson tests
+Testing failing allocations: OK (tested 536 failing allocations)
+Tests failed: 0
+Tests passed: 829
+################################################################################
+g++ -O0 -g -Wall -Wextra -DTESTS_MAIN  -o testcpp tests.c parson.c
+./testcpp
+################################################################################
+Running parson tests
+Testing failing allocations: OK (tested 536 failing allocations)
+Tests failed: 0
+Tests passed: 829
+################################################################################
+gcc -O0 -g -Wall -Wextra -std=c89 -pedantic-errors -DTESTS_MAIN -DPARSON_FORCE_HASH_COLLISIONS -o test_hash_collisions tests.c parson.c
+./test_hash_collisions
+################################################################################
+Running parson tests
+Testing failing allocations: OK (tested 536 failing allocations)
+Tests failed: 0
+Tests passed: 829
+################################################################################

@@ -1,0 +1,29 @@
+Stage: deep-copy
+Snapshot commit: 60e1199c21266cb1ed79dfd42371870678ff836c
+PR: https://github.com/hanyu2003/parson/pull/16
+Tools and commands: ../metadata.json
+Scope: parson.c only; normal C89 build
+
+################################################################################
+Running parson tests
+Testing failing allocations: OK (tested 536 failing allocations)
+Tests failed: 0
+Tests passed: 829
+################################################################################
+
+File 'parson.c'
+Lines executed:92.27% of 1604
+Branches executed:98.81% of 1009
+Taken at least once:85.13% of 1009
+Calls executed:94.80% of 442
+Creating 'parson.c.gcov'
+
+Lines executed:92.27% of 1604
+
+LCOV totals:
+FNF: 144
+FNH: 144
+BRF: 1009
+BRH: 859
+LF: 1604
+LH: 1480

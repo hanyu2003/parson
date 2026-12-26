@@ -1,0 +1,29 @@
+Stage: serialization
+Snapshot commit: b7c31c9b10dbda6ab6dbd5a229c8ccf0e474320c
+PR: https://github.com/hanyu2003/parson/pull/13
+Tools and commands: ../metadata.json
+Scope: parson.c only; normal C89 build
+
+################################################################################
+Running parson tests
+Testing failing allocations: OK (tested 536 failing allocations)
+Tests failed: 0
+Tests passed: 572
+################################################################################
+
+File 'parson.c'
+Lines executed:92.14% of 1604
+Branches executed:98.81% of 1009
+Taken at least once:85.03% of 1009
+Calls executed:94.80% of 442
+Creating 'parson.c.gcov'
+
+Lines executed:92.14% of 1604
+
+LCOV totals:
+FNF: 144
+FNH: 144
+BRF: 1009
+BRH: 858
+LF: 1604
+LH: 1478

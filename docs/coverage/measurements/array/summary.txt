@@ -1,0 +1,29 @@
+Stage: array
+Snapshot commit: 9a20805585f6aad2ff074deaeab41ec0c526b09f
+PR: https://github.com/hanyu2003/parson/pull/10
+Tools and commands: ../metadata.json
+Scope: parson.c only; normal C89 build
+
+################################################################################
+Running parson tests
+Testing failing allocations: OK (tested 536 failing allocations)
+Tests failed: 0
+Tests passed: 429
+################################################################################
+
+File 'parson.c'
+Lines executed:88.28% of 1604
+Branches executed:92.47% of 1009
+Taken at least once:75.92% of 1009
+Calls executed:90.95% of 442
+Creating 'parson.c.gcov'
+
+Lines executed:88.28% of 1604
+
+LCOV totals:
+FNF: 144
+FNH: 135
+BRF: 1009
+BRH: 766
+LF: 1604
+LH: 1416
