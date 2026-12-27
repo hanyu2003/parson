@@ -1,0 +1,26 @@
+{
+  "measured_at": "2026-12-26T17:23:40.202438+08:00",
+  "merged_commit": "ad908fb95af2a06ba04f9c5109a8fb92f2f2a1c6",
+  "measured_snapshot": "60e1199c21266cb1ed79dfd42371870678ff836c",
+  "identical_git_tree": "6f47eef5d2d38b19ef8a64a90f8b5b3a33d40e4d",
+  "compile_command": "gcc -O0 -g --coverage -std=c89 -DTESTS_MAIN -o cov tests.c parson.c",
+  "capture_command": "lcov --capture --directory . --output-file all.info --rc lcov_branch_coverage=1",
+  "extract_command": "lcov --extract all.info '*/parson.c' --output-file parson.info --rc lcov_branch_coverage=1",
+  "tools": {
+    "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "gcov": "gcov (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "lcov": "lcov: LCOV version 2.0-1",
+    "genhtml": "genhtml: LCOV version 2.0-1"
+  },
+  "trace_normalization": "Only SF paths changed from temporary absolute paths to SF:parson.c. All coverage records and counts are unchanged.",
+  "baseline_original_compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "branch_definition": "Branches taken at least once (BRH/BRF), not gcov Branches executed.",
+  "additional_validation": "make all at the final snapshot: C89, C++, forced hash collisions; not merged into coverage traces.",
+  "lcov_warning": "lcov_branch_coverage is deprecated in LCOV 2.0-1 but accepted as a backward-compatible option; measurement completed successfully.",
+  "visuals": {
+    "plot": "Matplotlib 3.11.2; plot_comparison.py; results.json",
+    "lcov": "genhtml 2.0-1; headless Google Chrome; original final-stage trace; screenshot generated after measurement; displayed Test Date is HTML generation time"
+  },
+  "merge_record_url": "https://api.github.com/repos/hanyu2003/parson/git/commits/ad908fb95af2a06ba04f9c5109a8fb92f2f2a1c6"
+}

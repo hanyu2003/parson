@@ -1,0 +1,6 @@
+# Retain only the five scoped LCOV evidence traces despite root *.info.
+!/baseline/parson.info
+!/array/parson.info
+!/object-value/parson.info
+!/serialization/parson.info
+!/deep-copy/parson.info

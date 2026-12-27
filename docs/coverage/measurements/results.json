@@ -1,0 +1,97 @@
+[
+  {
+    "stage": "baseline",
+    "snapshot_commit": "ec53fb6528b45811df9db0db22cab96a94a96a11",
+    "coverage": {
+      "FNF": 144,
+      "FNH": 123,
+      "BRF": 1009,
+      "BRH": 733,
+      "LF": 1604,
+      "LH": 1347
+    },
+    "parson_sha256": "a61370722e98609342278591c755a1632bf52281b0a054f2ef8a550ef456e799",
+    "pr": 9,
+    "passed_checks": 362,
+    "failed_checks": 0,
+    "trace_sha256": "18a6053878561b6485f5259e5071dfedba81e2c91e9cafb952fac00a1abb8692",
+    "original_trace_sha256": "078a612116d02a86111b557578e00374bd238cbaeaf8d32c6f9d927c2015645e",
+    "merged_commit": null
+  },
+  {
+    "stage": "array",
+    "snapshot_commit": "9a20805585f6aad2ff074deaeab41ec0c526b09f",
+    "coverage": {
+      "FNF": 144,
+      "FNH": 135,
+      "BRF": 1009,
+      "BRH": 766,
+      "LF": 1604,
+      "LH": 1416
+    },
+    "parson_sha256": "a61370722e98609342278591c755a1632bf52281b0a054f2ef8a550ef456e799",
+    "pr": 10,
+    "passed_checks": 429,
+    "failed_checks": 0,
+    "trace_sha256": "7ea0a77f33d1bec24c32597c33d0cc709bf478975839e2afd99893ddc2130d3f",
+    "original_trace_sha256": "1239724708014a3837b1c391529d7860b087380b0f70010247b7d8b7b9d85c85",
+    "merged_commit": "9a20805585f6aad2ff074deaeab41ec0c526b09f"
+  },
+  {
+    "stage": "object-value",
+    "snapshot_commit": "e0b0f8c22539c3a9bb736969410744a497d445f4",
+    "coverage": {
+      "FNF": 144,
+      "FNH": 144,
+      "BRF": 1009,
+      "BRH": 779,
+      "LF": 1604,
+      "LH": 1451
+    },
+    "parson_sha256": "a61370722e98609342278591c755a1632bf52281b0a054f2ef8a550ef456e799",
+    "pr": 12,
+    "passed_checks": 559,
+    "failed_checks": 0,
+    "trace_sha256": "f44028ad0c7eb2e7bc398b799456ac9461383ea3dd550fd0687f0ac077f7cdd0",
+    "original_trace_sha256": "ad343f49da80f0bfbcc36daf10d6becd3c8c7be3262948cc08a1dddb739828f6",
+    "merged_commit": "e0b0f8c22539c3a9bb736969410744a497d445f4"
+  },
+  {
+    "stage": "serialization",
+    "snapshot_commit": "b7c31c9b10dbda6ab6dbd5a229c8ccf0e474320c",
+    "coverage": {
+      "FNF": 144,
+      "FNH": 144,
+      "BRF": 1009,
+      "BRH": 858,
+      "LF": 1604,
+      "LH": 1478
+    },
+    "parson_sha256": "a61370722e98609342278591c755a1632bf52281b0a054f2ef8a550ef456e799",
+    "pr": 13,
+    "passed_checks": 572,
+    "failed_checks": 0,
+    "trace_sha256": "8939b7c0d27f63b5663539b2667ee25dec24bee0ab27afd86ab185fcce9768e9",
+    "original_trace_sha256": "2316dc732cdb309e487b8774493d448fba554d4a13ecef05626df5c9c4bb7b83",
+    "merged_commit": "b7c31c9b10dbda6ab6dbd5a229c8ccf0e474320c"
+  },
+  {
+    "stage": "deep-copy",
+    "snapshot_commit": "60e1199c21266cb1ed79dfd42371870678ff836c",
+    "coverage": {
+      "FNF": 144,
+      "FNH": 144,
+      "BRF": 1009,
+      "BRH": 859,
+      "LF": 1604,
+      "LH": 1480
+    },
+    "parson_sha256": "a61370722e98609342278591c755a1632bf52281b0a054f2ef8a550ef456e799",
+    "pr": 16,
+    "passed_checks": 829,
+    "failed_checks": 0,
+    "trace_sha256": "6218b9b9dd4ef8f9e3bba0285b7973e6858dab6c922d11046a9fb60ad41ee2f8",
+    "original_trace_sha256": "db72283826489eb77793ffb13bededce404b889f780d414f406e77eaec14f610",
+    "merged_commit": "ad908fb95af2a06ba04f9c5109a8fb92f2f2a1c6"
+  }
+]
