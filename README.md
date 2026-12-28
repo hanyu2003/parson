@@ -1,3 +1,47 @@
+# Software Testing Term Project — Group 37
+
+This fork of [kgabis/parson](https://github.com/kgabis/parson) adds tests that raise coverage of `parson.c`
+from 83.98% / 85.42% / 72.65% (line / function / branch) to 92.27% / 100% / 85.13%.
+
+- Team: 廖涵玉 (315552019), 林宜頡 (315551148) — Category 1: Open Source Testing Contribution
+- Test strategy: [docs/test_strategy.md](docs/test_strategy.md)
+- Coverage analysis: [docs/coverage/analysis.md](docs/coverage/analysis.md)
+- Upstream PR: [kgabis/parson#246](https://github.com/kgabis/parson/pull/246)
+
+## How to run
+
+Requirements: GCC, G++, make. For coverage reports, also `lcov` (`sudo apt install lcov` on Ubuntu).
+
+**Run all tests** (C89, C++ and forced-hash-collision builds; each must print `Tests failed: 0` and `Tests passed: 829`):
+
+```bash
+git clone https://github.com/hanyu2003/parson.git
+cd parson
+make all
+```
+
+**Measure coverage of `parson.c`** (delete old data first, or counts accumulate across runs):
+
+```bash
+rm -f *.gcda *.gcno cov
+gcc -O0 -g --coverage -std=c89 -DTESTS_MAIN -o cov tests.c parson.c
+./cov
+lcov --capture --directory . --output-file all.info --rc lcov_branch_coverage=1
+lcov --extract all.info '*/parson.c' --output-file parson.info --rc lcov_branch_coverage=1
+genhtml parson.info --output-directory coverage-report --branch-coverage
+```
+
+Then open `coverage-report/index.html` in a browser.
+
+**Reproduce the baseline:** run `git checkout baseline`, then repeat the commands above
+(362 passed; 83.98% / 85.42% / 72.65%).
+
+CI (GitHub Actions) runs both steps on every push and fails if any test fails or coverage drops below 92% / 98% / 85%.
+
+---
+
+*The original Parson README follows.*
+
 ## About
 Parson is a lightweight [json](http://json.org) library written in C.
 
