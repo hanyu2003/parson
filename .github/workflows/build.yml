@@ -4,6 +4,13 @@ on:
   push:
   pull_request:
 
+# Without an explicit shell, GitHub runs steps with 'bash -e' (no pipefail),
+# so a failing command before '| tee' would be ignored. 'shell: bash' makes
+# GitHub use 'bash --noprofile --norc -eo pipefail'.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -29,6 +36,12 @@ jobs:
     - name: Install lcov
       run: sudo apt-get update && sudo apt-get install -y lcov
 
+    - name: Record tool versions
+      run: |
+        { echo "## Tool versions"; echo; echo '```'
+          gcc --version | head -1; gcov --version | head -1; lcov --version
+          echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+
     - name: Build and run tests with coverage
       run: |
         gcc -O0 -g --coverage -std=c89 -DTESTS_MAIN -o cov tests.c parson.c
@@ -48,6 +61,9 @@ jobs:
           /^FNF:/ {fnf+=$2} /^FNH:/ {fnh+=$2}
           /^BRF:/ {brf+=$2} /^BRH:/ {brh+=$2}
           END {
+            if (lf == 0 || fnf == 0 || brf == 0) {
+              print "::error::Coverage totals are missing or zero"; exit 1
+            }
             l = 100*lh/lf; f = 100*fnh/fnf; b = 100*brh/brf
             printf "## Coverage of parson.c\n\n"
             printf "| Metric | Covered | Coverage | Goal | Status |\n|---|---|---|---|---|\n"
