@@ -4,10 +4,80 @@ on:
   push:
   pull_request:
 
+# Without an explicit shell, GitHub runs steps with 'bash -e' (no pipefail),
+# so a failing command before '| tee' would be ignored. 'shell: bash' makes
+# GitHub use 'bash --noprofile --norc -eo pipefail'.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
+
+    # tests.c always returns 0, even when a TEST fails, so the exit code of
+    # 'make all' alone cannot detect failures. Check the printed counters.
     - name: Run the 'make all'
-      run: make all
+      run: |
+        make all 2>&1 | tee make-all.log
+        test "$(grep -c '^Tests failed: 0$' make-all.log)" -eq 3 || {
+          echo "::error::Some tests failed (expected 'Tests failed: 0' for all 3 builds)"
+          grep '^Tests failed:' make-all.log
+          exit 1
+        }
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install lcov
+      run: sudo apt-get update && sudo apt-get install -y lcov
+
+    - name: Record tool versions
+      run: |
+        { echo "## Tool versions"; echo; echo '```'
+          gcc --version | head -1; gcov --version | head -1; lcov --version
+          echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+
+    - name: Build and run tests with coverage
+      run: |
+        gcc -O0 -g --coverage -std=c89 -DTESTS_MAIN -o cov tests.c parson.c
+        ./cov | tee cov.log
+        grep -q '^Tests failed: 0$' cov.log || { echo "::error::Some tests failed"; exit 1; }
+
+    - name: Generate LCOV report (parson.c only)
+      run: |
+        lcov --capture --directory . --output-file all.info --rc lcov_branch_coverage=1
+        lcov --extract all.info '*/parson.c' --output-file parson.info --rc lcov_branch_coverage=1
+        genhtml parson.info --output-directory coverage-report --branch-coverage
+
+    - name: Check coverage goals and write summary
+      run: |
+        awk -F: '
+          /^LF:/ {lf+=$2} /^LH:/ {lh+=$2}
+          /^FNF:/ {fnf+=$2} /^FNH:/ {fnh+=$2}
+          /^BRF:/ {brf+=$2} /^BRH:/ {brh+=$2}
+          END {
+            if (lf == 0 || fnf == 0 || brf == 0) {
+              print "::error::Coverage totals are missing or zero"; exit 1
+            }
+            l = 100*lh/lf; f = 100*fnh/fnf; b = 100*brh/brf
+            printf "## Coverage of parson.c\n\n"
+            printf "| Metric | Covered | Coverage | Goal | Status |\n|---|---|---|---|---|\n"
+            printf "| Line | %d / %d | %.2f%% | 92%% | %s |\n", lh, lf, l, (l >= 92 ? "pass" : "FAIL")
+            printf "| Function | %d / %d | %.2f%% | 98%% | %s |\n", fnh, fnf, f, (f >= 98 ? "pass" : "FAIL")
+            printf "| Branch | %d / %d | %.2f%% | 85%% | %s |\n", brh, brf, b, (b >= 85 ? "pass" : "FAIL")
+            exit (l >= 92 && f >= 98 && b >= 85) ? 0 : 1
+          }' parson.info | tee -a "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload coverage report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-report
+        path: |
+          coverage-report/
+          parson.info
